@@ -105,6 +105,11 @@ LAYOUT: name in the sky top-left, flock along the bottom, a paper tag appears ov
 .fk.night .fk-sheep img.fk-fill{filter:brightness(.28) saturate(.6)}
 .fk.night .fk-dn{background:rgba(30,40,70,.75);border-color:rgba(255,230,170,.4)}
 @media (prefers-reduced-motion:reduce){.fk,.fk-grass,.fk-sheep .fk-in{transition:none}}
+/* 手机竖屏：草地和小羊放大一些，左右滑动看其他小羊 */
+@media (max-aspect-ratio:4/5){.fk-stage{min-width:0;width:max(100vw,760px,calc(44dvh * 2000 / 680))}}
+.fk-swipe{position:absolute;left:50%;bottom:16px;z-index:5;transform:translateX(-50%);padding:6px 14px;border-radius:16px;background:rgba(255,255,255,.72);color:#3d4a6e;font-size:13px;letter-spacing:.06em;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .8s ease}
+.fk-swipe.on{opacity:1}
+.fk.night .fk-swipe{background:rgba(20,28,56,.7);color:#efe0b0}
 .fk-walk{position:absolute;inset:0;transform-origin:50% 90%;will-change:transform}
 /* 夜里：所有羊都睡觉 —— 不吃草、不抬头看鼠标，慢慢呼吸，头上飘出 zzz */
 .fk.night .fk-sheep .fk-in{animation-name:fk-sleep!important}
@@ -766,6 +771,15 @@ function initFlock(root, IMG) {
   // 手机上舞台比屏幕宽：一开始滚到中间
   const sc = root.querySelector('.fk-scroll');
   requestAnimationFrame(() => { sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2; });
+  // 新增：能左右滑的时候，底部轻轻提示一下；一滑动或几秒后就消失
+  const sw = document.createElement('div'); sw.className = 'fk-swipe'; sw.textContent = '← 左右滑动，看看其他小羊 →'; root.appendChild(sw);
+  setTimeout(() => {
+    if (sc.scrollWidth - sc.clientWidth < 20) return;
+    sw.classList.add('on'); const st = sc.scrollLeft;
+    const off2 = () => sw.classList.remove('on');
+    sc.addEventListener('scroll', () => { if (Math.abs(sc.scrollLeft - st) > 30) off2(); }, { passive: true });
+    setTimeout(off2, 6000);
+  }, 900);
 
   return () => { cancelAnimationFrame(raf); clearInterval(auto); ro.disconnect(); root.removeEventListener('pointermove', onMove); root.removeEventListener('pointermove', onLook); root.removeEventListener('pointerleave', onOut); root.removeEventListener('click', onClick); window.removeEventListener('keydown', onKey); stage.querySelectorAll('.fk-sheep').forEach((b) => b.remove()); };
 }
