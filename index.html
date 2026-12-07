@@ -110,6 +110,8 @@ LAYOUT: name in the sky top-left, flock along the bottom, a paper tag appears ov
 .fk-swipe{position:absolute;left:50%;bottom:16px;z-index:5;transform:translateX(-50%);padding:6px 14px;border-radius:16px;background:rgba(255,255,255,.72);color:#3d4a6e;font-size:13px;letter-spacing:.06em;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .8s ease}
 .fk-swipe.on{opacity:1}
 .fk.night .fk-swipe{background:rgba(20,28,56,.7);color:#efe0b0}
+/* 点小羊时不弹出文字标签（链接以后在 Cargo 里加） */
+.fk-tag{display:none!important}
 .fk-walk{position:absolute;inset:0;transform-origin:50% 90%;will-change:transform}
 /* 夜里：所有羊都睡觉 —— 不吃草、不抬头看鼠标，慢慢呼吸，头上飘出 zzz */
 .fk.night .fk-sheep .fk-in{animation-name:fk-sleep!important}
@@ -139,11 +141,11 @@ const IMG = {"A_head": "data:image/webp;base64,UklGRpZcAABXRUJQVlA4WAoAAAAQAAAA5
 function initFlock(root, IMG) {
   /* ---------- 每只小羊对应的页面：改 zh / en / line / href 就能接到你的其他内容 ---------- */
   const PAGES = {
-    A: { zh: '油画创作', en: 'Painting', line: '布面上那些看得清、又看不清的东西。', href: '#painting' },
-    B: { zh: '手作', en: 'Handmade · 絮蒲', line: '一针一针钩出来的包和小物。', href: '#handmade' },
-    C: { zh: '随笔', en: 'Notes', line: '读到的、想到的、慢慢写下来的。', href: '#notes' },
-    D: { zh: '个人生活', en: 'Life', line: '日常、旅行，和身边的人。', href: '#life' },
-    E: { zh: '关于我', en: 'About', line: '画画的人，也钩针、画插画。', href: '#about' }
+    A: { zh: '油画创作', en: 'Painting', line: '布面上那些看得清、又看不清的东西。', href: '' },
+    B: { zh: '手作', en: 'Handmade · 絮蒲', line: '一针一针钩出来的包和小物。', href: '' },
+    C: { zh: '随笔', en: 'Notes', line: '读到的、想到的、慢慢写下来的。', href: '' },
+    D: { zh: '个人生活', en: 'Life', line: '日常、旅行，和身边的人。', href: '' },
+    E: { zh: '关于我', en: 'About', line: '画画的人，也钩针、画插画。', href: '' }
   };
   // 每只羊在原画里的位置（像素）、脖子支点、低头角度与下沉量 —— 由原画切出来时测得
   const META = {"A": {"x": 365, "y": 795, "w": 486, "h": 480, "px": 320, "py": 200, "rot": 34, "dy": 6}, "B": {"x": 826, "y": 878, "w": 339, "h": 332, "px": 142, "py": 134, "rot": -32, "dy": 4}, "C": {"x": 1145, "y": 1007, "w": 427, "h": 373, "px": 280, "py": 158, "rot": 26, "dy": 4}, "D": {"x": 1584, "y": 781, "w": 388, "h": 335, "px": 170, "py": 148, "rot": 8, "dy": 14}, "E": {"x": 1776, "y": 953, "w": 451, "h": 335, "px": 180, "py": 158, "rot": -30, "dy": 5}};
