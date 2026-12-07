@@ -109,6 +109,7 @@ LAYOUT: name in the sky top-left, flock along the bottom, a paper tag appears ov
 @media (max-aspect-ratio:4/5){.fk-stage{min-width:0;width:max(100vw,760px,calc(44dvh * 2000 / 680))}}
 .fk-swipe{position:absolute;left:50%;bottom:16px;z-index:5;transform:translateX(-50%);padding:6px 14px;border-radius:16px;background:rgba(255,255,255,.72);color:#3d4a6e;font-size:13px;letter-spacing:.06em;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .8s ease}
 .fk-swipe.on{opacity:1}
+.fk-touch{position:absolute;left:0;right:0;bottom:0;z-index:3;touch-action:none;-webkit-tap-highlight-color:transparent}
 .fk.night .fk-swipe{background:rgba(20,28,56,.7);color:#efe0b0}
 /* 点小羊时不弹出文字标签（链接以后在 Cargo 里加） */
 .fk-tag{display:none!important}
@@ -383,7 +384,8 @@ function initFlock(root, IMG) {
   };
 
   /* ---------- 头和眼神跟着鼠标；鼠标停下就慢慢回正 ---------- */
-  const FACE = { A: 1, B: -1, C: 1 }; // 跟随鼠标的羊：1 朝右，-1 朝左；右边睡着的两只（D、E）不跟随
+  const FACE = { A: 1, B: -1, C: 1 };
+  const BACK = { A: [0.03, 0.05], B: [0.04, 0.06], C: [0.05, 0.09] }; // 回头时头往前挪、往上抬多少 // 跟随鼠标的羊：1 朝右，-1 朝左；右边睡着的两只（D、E）不跟随
   const sheepEls = KEYS.filter((k) => k in FACE).map((k) => ({ k, el: stage.querySelector(`.fk-sheep[data-k="${k}"]`), look: stage.querySelector(`.fk-sheep[data-k="${k}"] .fk-look`), r: 0, x: 0, y: 0 }));
   let px = 0, py = 0, lastMove = -9, inside = false, fol = 0, looking = false, lt = now();
   const onLook = (e) => { if (e.pointerType === 'touch') return; px = e.clientX; py = e.clientY; lastMove = now(); inside = true; };
@@ -408,13 +410,14 @@ function initFlock(root, IMG) {
         rot = cl(dx / 260, -1, 1) * 9; tx = cl(dx / 260, -1, 1) * 10 * k; ty = cl(dy / 260, -1, 1) * 6 * k;
       }
       const g = reduce ? fol > 0.5 ? 1 : 0 : fol;
-      // 中间趴着的羊：鼠标跑到它身后（左边）时，头从肩膀上方转过去回头看
+      // 鼠标跑到羊身后时，头从肩膀上方转过去回头看（左边三只都会；第三只原来的效果不变）
       let u = 0;
-      if (s.k === 'C') {
-        u = cl((-dx * f - 40) / 220, 0, 1); u = u * u * (3 - 2 * u);
-        const rotL = cl(((Math.atan2(dy, Math.max(Math.abs(dx), 60)) * 180) / Math.PI) * -0.5 * f, -18, 18);
+      if (s.k in BACK) {
+        const fc = FACE[s.k] * f, bk = BACK[s.k];
+        u = cl((-dx * fc - 40) / 220, 0, 1); u = u * u * (3 - 2 * u);
+        const rotL = cl(((Math.atan2(dy, Math.max(Math.abs(dx), 60)) * 180) / Math.PI) * -0.5 * fc, -18, 18);
         rot = rot + (rotL - rot) * u;
-        tx += r.width * 0.05 * u; ty -= r.height * 0.09 * u;
+        tx += r.width * bk[0] * FACE[s.k] * u; ty -= r.height * bk[1] * u;
       }
       s.u = (s.u || 0) + (u * g - (s.u || 0)) * 0.12;
       s.r += (rot * f * g - s.r) * 0.25; s.x += (tx * f * g - s.x) * 0.25; s.y += (ty * g - s.y) * 0.25;
@@ -536,7 +539,7 @@ function initFlock(root, IMG) {
   const flies = [], bugs = [];
   let lastSpawn = 0;
   const spawnDragonfly = (x, y, t) => {
-    if (flies.length >= 7) return;
+    if (flies.length >= 5) return; // 同时最多 5 只（原来 7 只）
     const c = DF[(fr() * DF.length) | 0];
     flies.push({ x, y: y - 10, vx: 0, vy: 0, tx: x + (fr() - 0.5) * 300, ty: y - 200 - fr() * 250, nt: t + 0.6 + fr() * 0.5, t0: t, life: 8 + fr() * 5, c, ang: -Math.PI / 2, sz: 1.7 + fr() * 0.6, leave: false });
   };
@@ -774,7 +777,9 @@ function initFlock(root, IMG) {
   const sc = root.querySelector('.fk-scroll');
   requestAnimationFrame(() => { sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2; });
   // 新增：能左右滑的时候，底部轻轻提示一下；一滑动或几秒后就消失
-  const sw = document.createElement('div'); sw.className = 'fk-swipe'; sw.textContent = '← 左右滑动，看看其他小羊 →'; root.appendChild(sw);
+  const sw = document.createElement('div'); sw.className = 'fk-swipe'; sw.textContent = '← 左右滑动，看看其他小羊 →';
+  const touchDev = window.matchMedia && matchMedia('(hover: none), (pointer: coarse)').matches;
+  if (touchDev) sw.textContent = '草地上划一划 · 上面左右滑看其他小羊'; root.appendChild(sw);
   setTimeout(() => {
     if (sc.scrollWidth - sc.clientWidth < 20) return;
     sw.classList.add('on'); const st = sc.scrollLeft;
@@ -782,6 +787,27 @@ function initFlock(root, IMG) {
     sc.addEventListener('scroll', () => { if (Math.abs(sc.scrollLeft - st) > 30) off2(); }, { passive: true });
     setTimeout(off2, 6000);
   }, 900);
+  // 新增：手机上，在草地上划动 = 长草（页面不跟着动）；在上方天空处左右滑 = 看其他小羊；手指划到屏幕边缘时画面会慢慢跟过去
+  if (touchDev) {
+    const tz = document.createElement('div'); tz.className = 'fk-touch'; tz.setAttribute('aria-hidden', 'true');
+    tz.style.top = pct((GROUND[0] + 20) / ST.h); stage.appendChild(tz);
+    let held = false, hx = 0, edgeRaf = 0;
+    const edge = () => {
+      if (!held) { edgeRaf = 0; return; }
+      const w = sc.clientWidth, sr = sc.getBoundingClientRect(), x = hx - sr.left, zone = Math.min(70, w * 0.16);
+      if (x < zone) sc.scrollLeft -= (1 - x / zone) * 9; else if (x > w - zone) sc.scrollLeft += (1 - (w - x) / zone) * 9;
+      edgeRaf = requestAnimationFrame(edge);
+    };
+    tz.addEventListener('pointerdown', (e) => { held = true; hx = e.clientX; try { tz.setPointerCapture(e.pointerId); } catch (_) {} if (!edgeRaf) edgeRaf = requestAnimationFrame(edge); });
+    tz.addEventListener('pointermove', (e) => { hx = e.clientX; });
+    const up = () => { held = false; };
+    tz.addEventListener('pointerup', up); tz.addEventListener('pointercancel', up);
+    // 轻点草地上的小羊，照样能点到它
+    tz.addEventListener('click', (e) => {
+      tz.style.pointerEvents = 'none'; const el = document.elementFromPoint(e.clientX, e.clientY); tz.style.pointerEvents = '';
+      const b = el && el.closest && el.closest('.fk-sheep'); if (b) { e.stopPropagation(); b.click(); }
+    });
+  }
 
   return () => { cancelAnimationFrame(raf); clearInterval(auto); ro.disconnect(); root.removeEventListener('pointermove', onMove); root.removeEventListener('pointermove', onLook); root.removeEventListener('pointerleave', onOut); root.removeEventListener('click', onClick); window.removeEventListener('keydown', onKey); stage.querySelectorAll('.fk-sheep').forEach((b) => b.remove()); };
 }
