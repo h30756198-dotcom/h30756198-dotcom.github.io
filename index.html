@@ -444,7 +444,8 @@ function initFlock(root, IMG) {
     z.dataset.x = (m.px / m.w + HEADDIR[k] * 0.12).toFixed(3); z.style.top = pct(Math.max(0.04, m.py / m.h - 0.2));
     el.appendChild(z); zz[k] = z;
   });
-  const placeZ = (k, f) => { const z = zz[k], x = +z.dataset.x; z.style.left = pct(f > 0 ? x : 1 - x); z.style.setProperty('--zd', HEADDIR[k] * f); };
+  const placeZ = (k, f) => { const z = zz[k], x = +z.dataset.x; z.style.left = pct(f > 0 ? x : 1 - x); z.style.setProperty('--zd', (k === 'E' ? 1 : HEADDIR[k]) * f); };
+  zz.E.dataset.x = '0.56'; zz.E.style.top = pct(0.12); // 最右边的羊：zzz 从背上方往右上飘，不压在前一只羊身上
   KEYS.forEach((k) => placeZ(k, 1));
   const flipOf = (k) => { const s = walkers.find((w) => w.k === k); return s && s.fl < 0 ? -1 : 1; };
   const owned = tufts.filter((o) => o.k && WALK[o.k]);
@@ -452,7 +453,16 @@ function initFlock(root, IMG) {
   const frontNow = (o) => { for (const k of KEYS) { const m = META[k], x0 = m.x - ST.x + off[k]; if (o.x > x0 + m.w * 0.1 && o.x < x0 + m.w * 0.9 && o.y > m.y - ST.y + m.h * 0.84) return true; } return false; };
   const demoted = (o) => { for (const k of KEYS) { const m = META[k], x0 = m.x - ST.x + off[k], y0 = m.y - ST.y; if (o.x < x0 || o.x > x0 + m.w) continue; const top = y0 + m.h * (GRAZE.includes(k) ? 0.9 : 0.83); if ((o.y - top) / 44 < o.sc * 0.92) return true; } return false; };
   const fr0 = (o) => o.k ? o.f : frontNow(o) && !demoted(o);
-  const frG = (o) => { const f = frontNow(o); if (f && !o.capped) { o.capped = 1; capFront(o); } return f; };
+  const capArc = (o) => {
+    for (const k of ['D', 'E']) {
+      const m = META[k], x0 = m.x - ST.x + off[k], y0 = m.y - ST.y; if (o.x < x0 + m.w * 0.05 || o.x > x0 + m.w * 0.95) continue;
+      const s = (o.x - (x0 + m.w / 2)) / (m.w * 0.45), shape = Math.sqrt(Math.max(0, 1 - s * s));
+      const bottom = y0 + m.h * 0.93, top = y0 + m.h * 0.15, arcTop = bottom - ((bottom - top) / 3) * shape;
+      const allow = Math.max(0.15, (o.y - arcTop) / 44) * (0.78 + 0.22 * hash(o.x, o.y)); // 高低错落，不切成一个平面
+      if (o.sc > allow) o.sc = allow;
+    }
+  };
+  const frG = (o) => { const f = frontNow(o); if (f && !o.capped) { o.capped = 1; capFront(o); capArc(o); } return f; };
   let wl = now();
   const walkStep = (t) => {
     const dt = Math.min(0.05, t - wl); wl = t;
